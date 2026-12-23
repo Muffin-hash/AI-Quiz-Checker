@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nourish &amp; Thrive: Daily Diet Planner</title>
+<style>
+:root{--g:#2f4f3c;--l:#e5efe8;--b:#ded8cc}
+*{box-sizing:border-box;font-family:"Segoe UI",system-ui,sans-serif}
+body{margin:0;background:#f5f1e8;color:#1f2923;padding:1rem;line-height:1.5}
+main{max-width:860px;margin:auto;background:#fff;border:1px solid var(--b);border-radius:20px;overflow:hidden}
+header{background:var(--g);color:#fff;padding:1.5rem}
+header h1{margin:0}
+form,#out{padding:1.25rem}
+fieldset{border:1px solid var(--b);border-radius:14px;margin:0 0 1rem}
+legend{font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem}
+input:not([type=radio],[type=checkbox]),select{width:100%;padding:.6rem;border:1px solid var(--b);border-radius:8px}
+.checks label{display:inline-block;margin:0 1rem .4rem 0}
+button{background:var(--g);color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;cursor:pointer}
+.meal{background:var(--l);border-radius:12px;padding:1rem;margin-top:.75rem}
+.meal h3{margin:0;font-size:1rem}
+#err{color:#9a3412;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Your timed daily diet plan</h1><p>Six meal slots with portions and swaps. For adults 18 and over.</p></header>
+<form id="form">
+<fieldset><legend>About you</legend><div class="grid">
+<label>Age<input id="age" type="number" min="18" max="120" required></label>
+<label>Weight (kg)<input id="weight" type="number" min="35" max="300" step="0.1" required></label>
+<label>Gender<select id="gender"><option value="1">Prefer not to say</option><option value="0.96">Female</option><option value="1.05">Male</option></select></label>
+<label>Goal<select id="goal"><option value="1">Balanced</option><option value="0.86">Weight loss</option><option value="1.18">Weight gain</option></select></label>
+</div></fieldset>
+<fieldset><legend>Your day</legend><div class="grid">
+<label>Wake up<input id="wake" type="time" value="07:00" required></label>
+<label>Breakfast<input id="t1" type="time" value="08:30" required></label>
+<label>Lunch<input id="t2" type="time" value="13:30" required></label>
+<label>Snack<input id="t3" type="time" value="17:00" required></label>
+<label>Dinner<input id="t5" type="time" value="20:30" required></label>
+<label>Bedtime<input id="sleep" type="time" value="23:30" required></label>
+<label>Exercise<select id="ex"><option value="">None</option><option>Before breakfast</option><option>After breakfast</option><option>Afternoon</option><option>Before dinner</option><option>After dinner</option></select></label>
+</div></fieldset>
+<fieldset class="checks"><legend>Food choices</legend>
+<p><label>Eating style <select id="diet"><option value="">Everything</option><option value="meat">Fish and vegetables</option><option value="meat,fish">Vegetarian (with eggs and dairy)</option><option value="meat,fish,egg,dairy">Plant-based</option></select></label></p>
+<p>Allergies:<br>
+<label><input type="checkbox" value="dairy"> Dairy</label><label><input type="checkbox" value="nut"> Nuts</label><label><input type="checkbox" value="gluten"> Gluten</label><label><input type="checkbox" value="egg"> Eggs</label><label><input type="checkbox" value="fish"> Fish and seafood</label><label><input type="checkbox" value="soy"> Soy</label></p>
+<label>Other foods to skip (commas)<input id="skip" type="text"></label>
+</fieldset>
+<p id="err" role="alert"></p>
+<button>Make my plan</button>
+</form>
+<section id="out" aria-live="polite"></section>
+<p style="padding:0 1.25rem">General ideas, not medical advice. Check food labels for allergens. If you are pregnant, breastfeeding, have a medical condition or a history of disordered eating, ask a doctor or dietitian first.</p>
+</main>
+<script>
+// Meal: [title, what it contains, [[food, amount, unit]]]
+const slots=[
+["Before breakfast",[
+ ["Water and almonds","nut",[["Water",250,"ml"],["Soaked almonds",5,"pieces"]]],
+ ["Water and banana","",[["Water",250,"ml"],["Banana",60,"g"]]],
+ ["Water and raisins","",[["Water",250,"ml"],["Soaked raisins",1,"tbsp"]]]]],
+["Breakfast",[
+ ["Oatmeal bowl","gluten",[["Rolled oats",55,"g dry"],["Banana or berries",90,"g"],["Chia seeds",1,"tbsp"],["Water for cooking",200,"ml"]]],
+ ["Eggs and corn tortillas","egg",[["Eggs",2,"large"],["Corn tortillas",2,""],["Spinach and tomato",80,"g"],["Olive oil",1,"tsp"]]],
+ ["Yogurt fruit bowl","dairy",[["Plain yogurt",200,"g"],["Apple",110,"g"],["Pumpkin seeds",1,"tbsp"]]],
+ ["Besan pancakes","",[["Chickpea flour",75,"g dry"],["Onion and herbs",50,"g"],["Olive oil",2,"tsp"],["Papaya or apple",120,"g"]]]]],
+["Lunch",[
+ ["Chicken and rice","meat",[["Cooked chicken",135,"g"],["Cooked rice",150,"g"],["Broccoli and carrot",130,"g"],["Olive oil",2,"tsp"]]],
+ ["Lentil bowl","",[["Cooked lentils (dal)",180,"g"],["Cooked rice",140,"g"],["Cucumber tomato salad",120,"g"]]],
+ ["Baked fish","fish",[["Cooked fish",140,"g"],["Sweet potato",150,"g"],["Green beans",120,"g"]]],
+ ["Chickpea grain bowl","",[["Cooked chickpeas",140,"g"],["Cooked rice or millet",140,"g"],["Roasted vegetables",140,"g"]]]]],
+["Afternoon snack",[
+ ["Apple and peanut butter","nut",[["Apple",130,"g"],["Peanut butter",1,"tbsp"]]],
+ ["Chickpeas and banana","",[["Roasted chickpeas",45,"g"],["Banana",100,"g"]]],
+ ["Eggs and cucumber","egg",[["Boiled eggs",2,""],["Cucumber",100,"g"]]]]],
+["Before dinner",[
+ ["Crunchy vegetables","",[["Water",250,"ml"],["Cucumber and carrot with lemon",90,"g"]]],
+ ["Tomato and cucumber","",[["Water",250,"ml"],["Tomato and cucumber slices",80,"g"]]]]],
+["Dinner",[
+ ["Chicken soup with rice","meat",[["Cooked chicken",120,"g"],["Vegetables in homemade broth",140,"g"],["Cooked rice",110,"g"]]],
+ ["Tofu stir-fry","soy",[["Firm tofu",130,"g"],["Peppers and carrot",150,"g"],["Cooked rice",120,"g"]]],
+ ["Lentil vegetable stew","",[["Stew",240,"g"],["Baked potato",100,"g"],["Steamed greens",100,"g"]]],
+ ["Fish and salad","fish",[["Cooked fish",130,"g"],["Baby potatoes",120,"g"],["Leafy salad",120,"g"]]]]]
+];
+const $=id=>document.getElementById(id), pick=slots.map(()=>0);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clock=(t,d=0)=>{let [h,m]=t.split(":").map(Number);let x=(h*60+m+d+1440)%1440;h=Math.floor(x/60);return (h%12||12)+":"+String(x%60).padStart(2,"0")+(h<12?" AM":" PM")};
+
+function render(){
+ const age=+$("age").value, w=+$("weight").value, ex=$("ex").value;
+ if(!(age>=18&&age<=120&&w>=35&&w<=300)){$("err").textContent="Enter an age of 18 or over and a weight from 35 to 300 kg.";$("out").innerHTML="";return}
+ $("err").textContent="";
+ const avoid=[...$("diet").value.split(","),...[...document.querySelectorAll("[type=checkbox]:checked")].map(c=>c.value)].filter(Boolean);
+ const skip=$("skip").value.toLowerCase().split(",").map(s=>s.trim().replace(/s$/,"")).filter(Boolean);
+ const scale=Math.min(1.45,Math.max(.75,w/65))*$("gender").value*$("goal").value*(ex?1.06:1);
+ const times=[clock($("t1").value,-25),clock($("t1").value),clock($("t2").value),clock($("t3").value),clock($("t5").value,-25),clock($("t5").value)];
+ const water=Math.min(3.5,Math.max(1.5,(w*32+(ex?450:0))/1000)).toFixed(1);
+ let html=`<h2>Your plan</h2><p>Wake ${clock($("wake").value)}, bed ${clock($("sleep").value)}. Water: about ${water} L. Exercise: ${esc(ex||"none")}.</p>`;
+ slots.forEach(([name,meals],i)=>{
+  const ok=meals.filter(([t,has,items])=>!avoid.some(a=>has.split(" ").includes(a))&&!skip.some(s=>(t+" "+items.map(x=>x[0]).join(" ")).toLowerCase().includes(s)));
+  if(!ok.length){html+=`<div class="meal"><h3>${name}, ${times[i]}</h3><p>No option matches your choices.</p></div>`;return}
+  const n=pick[i]%ok.length, [title,,items]=ok[n];
+  const list=items.map(([f,q,u])=>{const v=f==="Water"?q:u==="g"||u==="ml"||u==="g dry"?Math.round(q*scale/5)*5:Math.max(1,Math.round(q*scale));return `<li>${f}: ${v} ${u}</li>`}).join("");
+  html+=`<div class="meal"><h3>${name}, ${times[i]}: ${title}</h3><ul>${list}</ul>${ok.length>1?`<button type="button" data-i="${i}">Swap (${n+1}/${ok.length})</button>`:""}</div>`;
+ });
+ $("out").innerHTML=html;
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();render()});
+$("out").addEventListener("click",e=>{const i=e.target.dataset.i;if(i!==undefined){pick[i]++;render()}});
+</script>
+</body>
+</html>
